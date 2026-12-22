@@ -1,0 +1,40 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-page: #f8ebfd;
+  --color-blush: #fde7f0;
+  --color-pearl: #f6e8f9;
+  --color-periwinkle: #868ec8;
+  --color-indigo-ink: #454b7c;
+  --color-rosegold: #c9a79c;
+  --color-plum: #5a4a5c;
+  --color-plum-deep: #453848;
+
+  --font-script: 'Pinyon Script', cursive;
+  --font-serif: 'Cormorant Garamond', Georgia, serif;
+  --font-sans: 'Jost', system-ui, sans-serif;
+}
+
+@layer base {
+  html { background: var(--color-page); -webkit-tap-highlight-color: transparent; }
+  html[data-locked] { overflow: hidden; }
+  body {
+    margin: 0;
+    background: var(--color-page);
+    color: var(--color-plum);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: clip;
+  }
+  :focus-visible { outline: 2px solid var(--color-indigo-ink); outline-offset: 4px; }
+}
+
+@utility label-caps {
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+@utility scene-3d {
+  perspective: 1100px;
+}
