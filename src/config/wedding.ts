@@ -29,7 +29,14 @@ export interface Wedding {
   displayDate: string
   venue: { name: string; city: string; paragraphs: string[]; mapUrl: string }
   /** Photo under the scratch card. `null` shows a placeholder. */
-  photo: { src: string; alt: string } | null
+  photo: {
+    src: string
+    alt: string
+    /** 1 shows the whole picture; larger moves closer. */
+    zoom?: number
+    /** Point to move toward: across, then down. */
+    focus?: string
+  } | null
   day: { title: [string, string]; intro: string; events: WeddingEvent[] }
   dressCode: { style: string; text: string }
   /** Background music. `null` hides the sound button. */
@@ -52,7 +59,7 @@ export const wedding: Wedding = {
     ],
     mapUrl: 'https://share.google/wTv8U0s7wuc3RKhEj',
   },
-  photo: null,
+  photo: { src: '/photos/MansiMohit.jpeg', alt: 'Mansi and Mohit laughing together on a boat', zoom: 1.85, focus: '18% 57%' },
   day: {
     title: ['The', 'Day'],
     intro: 'From the first song to the last dance',

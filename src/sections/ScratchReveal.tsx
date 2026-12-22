@@ -20,7 +20,7 @@ export function ScratchReveal() {
       <PearlBorder className="absolute inset-7 sm:inset-10" />
       <motion.div ref={cardRef} style={cardStyle} className="relative">
         <ScratchCard>
-          {wedding.photo ? <img src={wedding.photo.src} alt={wedding.photo.alt} className="size-full object-cover contrast-[1.04] saturate-[0.9] sepia-[0.28]" /> : <PhotoPlaceholder />}
+          {wedding.photo ? <img src={wedding.photo.src} alt={wedding.photo.alt} style={{ scale: wedding.photo.zoom, transformOrigin: wedding.photo.focus }} className="size-full object-cover contrast-[1.04] saturate-[0.9] sepia-[0.28]" /> : <PhotoPlaceholder />}
         </ScratchCard>
       </motion.div>
     </section>
