@@ -12,6 +12,6 @@ export const formatFor = (aspect: number): Format => (aspect < 0.62 ? 'phone' : 
 
 export const art = (name: string) => `/art/${name}.webp`
 
-/** The bow untying, one picture per step. Matches START, END and COUNT in scripts/render/bow.py. */
-export const BOW = { start: 4.8, end: 6.9, count: 48, width: 4.8, height: 5.6, centerY: -1.25 }
+/** The bow being pulled open from below, one picture per step. Matches the constants in scripts/render/bow.py. */
+export const BOW = { start: 4.7, end: 7.5, count: 64, width: 4.8, height: 7, centerY: -1.95 }
 export const bowFrame = (i: number) => art(`bow/${String(i).padStart(2, '0')}`)

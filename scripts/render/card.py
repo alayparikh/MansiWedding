@@ -244,7 +244,7 @@ def drape(z, x, y, w):
     d = np.hypot(x / 1.4, y)
     # Gathers fan out from the ribbon to both sides.
     side = np.hypot(x, 0.6)
-    fan = folds(y / (0.25 + side * 0.34) * 2.4, side * 0.25 + 5 * np.sign(x), 3, 5) * 0.075 * np.exp(-(y / 1.1) ** 2) * smooth(0.0, 0.5, np.abs(x))
+    fan = folds(y / (0.25 + side * 0.34) * 2.4, side * 0.25 + 5 * np.sign(x), 3, 5) * 0.075 * np.exp(-(y / 1.1) ** 2) * smooth(0.05, 1.2, np.abs(x))
     p, q = x * 0.5 + y * 0.92 + warp, x * 0.92 - y * 0.5
     long = folds(p * 0.8, q * 0.14, 4, 11) * 0.13 + folds(p * 1.7 + 0.4 * warp, q * 0.25, 5, 12) * 0.05
     near = np.maximum(smooth(w * 0.5, w, np.abs(x)), smooth(3.2, 5, np.abs(y)))

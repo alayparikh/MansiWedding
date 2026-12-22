@@ -3,6 +3,8 @@ import { Component, lazy, Suspense, useEffect, useState, type ReactNode } from '
 import { Button } from '@/components/ui/button'
 import { SealImage } from '@/components/SealImage'
 import { wedding } from '@/config/wedding'
+import { useFormat } from '@/hooks/use-format'
+import { art } from '@/lib/art'
 import { motionTokens } from '@/lib/motion-tokens'
 
 const IntroScene = lazy(() => import('@/three/IntroScene'))
@@ -32,6 +34,7 @@ interface Props { onOpen: () => void; onRevealText: () => void; onDone: () => vo
 
 export function Intro({ onOpen, onRevealText, onDone, done }: Props) {
   const reduce = useReducedMotion() ?? false
+  const format = useFormat()
   const [webgl] = useState(supportsWebGL)
   const [failed, setFailed] = useState(false)
   const [ready, setReady] = useState(false)
@@ -62,11 +65,13 @@ export function Intro({ onOpen, onRevealText, onDone, done }: Props) {
             {(simple || !ready) && (
               <motion.div
                 key="cover"
-                className="absolute inset-0 grid place-items-center bg-linear-150 from-blush via-page to-[#e9e4fb]"
+                className="absolute inset-0 bg-page"
                 exit={{ opacity: 0 }}
                 transition={{ duration: motionTokens.duration.slow }}
               >
-                <SealImage monogram={wedding.monogram} className="w-36" />
+                {/* A still of the closed envelope, with the seal where the 3D one will be. */}
+                <img src={art(`cover-${format}`)} alt="" className="absolute inset-0 size-full object-fill" />
+                <SealImage monogram={wedding.monogram} className="absolute top-[42.1%] left-1/2 h-[21.7svh] w-[18.7svh] max-w-none -translate-1/2 drop-shadow-[0_1svh_1.2svh_rgb(120_70_90/0.35)]" />
               </motion.div>
             )}
           </AnimatePresence>

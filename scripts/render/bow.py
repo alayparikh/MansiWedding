@@ -1,19 +1,23 @@
 """The satin bow untying itself, as a sequence of transparent frames, plus the pleated band behind it.
 
-Timing mirrors src/three/timeline.ts: seconds since the tap.
+Times are seconds since the tap. Keep BOW in src/lib/art.ts in step with the constants below.
 """
 import numpy as np
 from PIL import Image
 
 from studio import PI, Mesh, camera, fbm, jobs, light, material, mix, noise, plane, render, reset, save, smooth
 
-START, END, COUNT = 4.8, 6.9, 48
-WIDTH, HEIGHT, CENTER = 4.8, 5.6, (0.0, -1.25)
+START, END, COUNT = 4.7, 7.5, 64
+WIDTH, HEIGHT, CENTER = 4.8, 7.0, (0.0, -1.95)
 PX = 200
 
 
 def ramps(t):
-    return dict(loop_l=1 - smooth(5.0, 6.2, t), loop_r=1 - smooth(4.85, 5.95, t), tail_r=1 - smooth(4.8, 5.9, t), tail_l=1 - smooth(5.5, 6.7, t), knot=1 - smooth(6.45, 6.9, t))
+    """Someone below pulls both tails: the loops feed through the knot, then it slips and follows."""
+    loop_r, loop_l = 1 - smooth(4.95, 6.35, t), 1 - smooth(5.2, 6.65, t)
+    return dict(loop_r=float(loop_r), loop_l=float(loop_l), taut=float(smooth(4.7, 5.5, t)),
+                feed_r=float(0.25 * smooth(4.7, 5.0, t) + 2.9 * (1 - loop_r)), feed_l=float(0.25 * smooth(4.8, 5.2, t) + 2.9 * (1 - loop_l)),
+                knot=float(1 - 0.35 * smooth(6.3, 6.9, t)), drop=7.2 * max(0.0, (t - 6.55) / 0.95) ** 2.0)
 
 
 def satin(alpha=1.0):
@@ -46,20 +50,21 @@ def loop(m, side, size, seed):
     m.grid(side * x, y, np.maximum(z, 0.03 + 0.02 * np.abs(s)))
 
 
-def tail(m, side, amount, length, seed):
-    """Wide ribbon falling in an S, rolling over on itself about half way down."""
-    if amount < 0.02:
-        return
-    v = np.linspace(0, 1, 340)[:, None]
+def tail(m, side, length, feed, taut, seed):
+    """Wide ribbon falling in an S. `feed` is what has been pulled through the knot; a taut ribbon hangs straighter."""
+    L = length + feed
+    v = np.linspace(0, 1, 420)[:, None]
     s = np.linspace(-1, 1, 150)[None]
-    L = length * amount
-    w = mix(0.10, 0.52, smooth(0, 0.5, v)) * (0.45 + 0.55 * amount) * smooth(0, 0.3, amount)
-    sway = side * (0.36 * L * v + 0.26 * np.sin(v * 5.0 + 0.4 * side) * v * amount)
-    roll = amount * (0.72 * np.sin(v * 4.4 + 0.6 * side) * smooth(0.0, 0.5, v) + 0.15 * noise(v * 3, 0, seed))
+    u = np.minimum(v * L / length, 1.15)  # Place in the air
+    c = (v * L - feed) / length  # Place on the ribbon, so creases and the cut end travel down with it
+    slack = 1 - 0.72 * taut
+    w = mix(0.10, 0.52, smooth(0, 0.5, u)) * (1 - 0.22 * taut)
+    sway = side * (0.36 * v * L * (1 - 0.45 * taut) + 0.26 * np.sin(u * 5.0 + 0.4 * side) * u * slack)
+    roll = 0.72 * np.sin(u * 4.4 + 0.6 * side) * smooth(0.0, 0.5, u) * slack + 0.15 * noise(c * 3, 0, seed)
     x = sway + s * w * np.cos(roll)
-    y = -0.10 - v * L * (1 - 0.06 * s * side) - s * side * 0.34 * v ** 4 * amount + 0.10 * s * np.sin(roll) * v
-    ripple = 0.10 * noise(v * 4.5, s * 1.3, seed + 5) * smooth(0.1, 0.5, v)
-    z = 0.26 + 0.16 * np.sin(v * 5 + side) * v + s * w * np.sin(roll) * 0.75 + ripple + pleats(s, v * 2.6, seed, 1 - 0.55 * smooth(0, 0.6, v))
+    y = -0.10 - v * L * (1 - 0.06 * s * side) - s * side * 0.34 * np.clip(c, 0, 1) ** 4 + 0.10 * s * np.sin(roll) * u
+    ripple = 0.10 * noise(c * 4.5, s * 1.3, seed + 5) * smooth(0.1, 0.5, u) * (1 - 0.4 * taut)
+    z = 0.26 + 0.16 * np.sin(u * 5 + side) * u * slack + s * w * np.sin(roll) * 0.75 + ripple + pleats(s, c * 2.6, seed, 1 - 0.55 * smooth(0, 0.6, u) * (1 - 0.5 * taut))
     m.grid(x, y, 0.03 + np.logaddexp(0, z * 14) / 14)  # Rests on the card without a hard crease.
 
 
@@ -72,7 +77,7 @@ def knot(m, size, seed=4):
         s = np.linspace(-1, 1, 70)[None]
         ry, rz, w = 0.27 * size * r, 0.44 * size * r, 0.135 * size
         c = pleats(s, a * 0.5, seed + k * 5, 0.30) * size - 0.06 * s ** 4 * size
-        y = np.sin(a) * (ry + c)
+        y = np.sin(a) * (ry + 0.3 * c)
         x = dx * size + s * w * (1 - 0.25 * np.abs(np.sin(a)) ** 2) + tilt * y
         m.grid(x, y, 0.18 + np.cos(a) * (rz + c))
 
@@ -91,13 +96,13 @@ def frame(i, name=None):
     r = ramps(t)
     reset()
     m = Mesh()
-    tail(m, 1, float(r['tail_r']), 3.0, 21)
-    tail(m, -1, float(r['tail_l']), 3.6, 34)
-    loop(m, 1, float(r['loop_r']), 5)
-    loop(m, -1, float(r['loop_l']), 9)
-    knot(m, float(r['knot']))
-    if not m.v:
-        m.ball(0, 0, -5, 0.01)
+    tail(m, 1, 3.0, r['feed_r'], r['taut'], 21)
+    tail(m, -1, 3.6, r['feed_l'], r['taut'], 34)
+    loop(m, 1, r['loop_r'], 5)
+    loop(m, -1, r['loop_l'], 9)
+    knot(m, r['knot'])
+    for part in m.v:
+        part[:, 1] -= r['drop']
     m.build(satin())
     floor = plane(material(), 0)
     floor.is_shadow_catcher = True

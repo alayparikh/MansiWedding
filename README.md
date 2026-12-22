@@ -37,6 +37,8 @@ uv pip install --python .blender.local bpy numpy scipy pillow
 PYTHON=$PWD/.blender.local/bin/python zsh scripts/render/all.sh
 ```
 
+The loading screen uses `cover-*.webp`, stills of the closed envelope without its seal. Retake them if the petals change.
+
 To render one picture, name it: `python scripts/render/card.py card-phone`. Set `ART_SCALE=0.5 ART_SAMPLES=24` for quick drafts. The renderer is set up for Apple graphics chips (`METAL` in `studio.py`).
 
 ## Checks
