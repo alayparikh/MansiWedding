@@ -7,6 +7,10 @@
     <meta name="description" content="Together with their families, Mansi Dave and Mohit Bavishi invite you to celebrate their wedding." />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <title>Mansi &amp; Mohit | Wedding invitation</title>
+    <script>
+      // Always begin at the envelope, not where the guest last stopped scrolling.
+      history.scrollRestoration = 'manual'
+    </script>
     <style>
       /* The closed envelope, shown before any script has loaded. Same limits as formatFor in src/lib/art.ts. */
       #root:empty { position: fixed; inset: 0; background: #f8ebfd url(/art/cover-phone.webp) 0 0 / 100% 100%; }

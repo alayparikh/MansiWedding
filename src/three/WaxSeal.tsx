@@ -1,7 +1,7 @@
 import type { ThreeElements } from '@react-three/fiber'
 import { useEffect, useMemo } from 'react'
-import { BufferAttribute, BufferGeometry, CanvasTexture } from 'three'
-import { sealNormalMap, type SealRelief } from '@/lib/seal'
+import { BufferAttribute, BufferGeometry, CanvasTexture, SRGBColorSpace } from 'three'
+import { sealColorMap, sealNormalMap, type SealRelief } from '@/lib/seal'
 
 /** Radius 1, facing +z. */
 export function WaxSeal({ relief, ...group }: ThreeElements['group'] & { relief: SealRelief }) {
@@ -14,7 +14,7 @@ export function WaxSeal({ relief, ...group }: ThreeElements['group'] & { relief:
       const radius = (r / rings) * relief.edge(-a)
       const x = Math.cos(a) * radius, y = Math.sin(a) * radius
       const px = Math.round((x * 0.5 + 0.5) * (relief.size - 1)), py = Math.round((0.5 - y * 0.5) * (relief.size - 1))
-      position.push(x, y, r === rings ? 0 : relief.height[py * relief.size + px] * 0.2)
+      position.push(x, y, r === rings ? 0 : relief.wax[py * relief.size + px] * 0.2)
       uv.push(x * 0.5 + 0.5, y * 0.5 + 0.5)
       if (r < rings && s < segments) {
         const k = r * (segments + 1) + s
@@ -30,15 +30,23 @@ export function WaxSeal({ relief, ...group }: ThreeElements['group'] & { relief:
   }, [relief])
   const normalMap = useMemo(() => new CanvasTexture(sealNormalMap(relief)), [relief])
 
+  const colorMap = useMemo(() => {
+    const texture = new CanvasTexture(sealColorMap(relief))
+    texture.colorSpace = SRGBColorSpace
+    texture.anisotropy = 8
+    return texture
+  }, [relief])
+
   useEffect(() => () => {
     geometry.dispose()
     normalMap.dispose()
-  }, [geometry, normalMap])
+    colorMap.dispose()
+  }, [geometry, normalMap, colorMap])
 
   return (
     <group {...group}>
       <mesh geometry={geometry} castShadow>
-        <meshPhysicalMaterial color="#f3cdbd" metalness={0.8} roughness={0.27} normalMap={normalMap} clearcoat={0.4} clearcoatRoughness={0.2} envMapIntensity={2.1} />
+        <meshPhysicalMaterial map={colorMap} metalness={0.8} roughness={0.27} normalMap={normalMap} clearcoat={0.4} clearcoatRoughness={0.2} envMapIntensity={2.1} />
       </mesh>
     </group>
   )

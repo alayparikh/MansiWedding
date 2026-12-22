@@ -27,6 +27,7 @@ export function App() {
 
   useEffect(() => {
     document.documentElement.toggleAttribute('data-locked', !done)
+    if (!done) window.scrollTo(0, 0)
     if (!done || reduce) return
     const lenis = new Lenis({ autoRaf: true, lerp: 0.11 })
     return () => lenis.destroy()

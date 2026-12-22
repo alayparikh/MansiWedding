@@ -4,6 +4,10 @@ import { clamp01, smoothstep } from './utils'
 export interface SealRelief {
   size: number
   height: Float32Array
+  /** The wax alone, without the letters. */
+  wax: Float32Array
+  /** Where the letters are, 0 to 1. */
+  ink: Float32Array
   /** Radius of the wax blob at angle `a`, where 1 is the edge of the image. */
   edge: (a: number) => number
 }
@@ -37,16 +41,21 @@ async function build(monogram: string): Promise<SealRelief> {
   ctx.font = font
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
-  ctx.lineWidth = SIZE * 0.007
-  const fit = Math.min(1, (SIZE * 0.52) / ctx.measureText(monogram).width)
+  ctx.lineWidth = SIZE * 0.013
+  // Script letters lean past their nominal width, so measure what is really drawn.
+  const box = ctx.measureText(monogram)
+  const inkWidth = box.actualBoundingBoxLeft + box.actualBoundingBoxRight
+  const fit = Math.min(1, (SIZE * 0.41) / inkWidth)
   ctx.translate(SIZE / 2, SIZE * 0.51)
-  ctx.scale(fit, fit * 1.2)
+  ctx.scale(fit, fit * 1.3)
+  ctx.translate((box.actualBoundingBoxLeft - box.actualBoundingBoxRight) / 2, 0)
   ctx.fillText(monogram, 0, 0)
   ctx.strokeText(monogram, 0, 0)
 
   const data = ctx.getImageData(0, 0, SIZE, SIZE).data
   const text = new Float32Array(SIZE * SIZE)
   for (let i = 0; i < text.length; i++) text[i] = data[i * 4 + 3] / 255
+  const ink = text.slice()
   blur(text, SIZE, 1)
   blur(text, SIZE, 1)
 
@@ -60,7 +69,7 @@ async function build(monogram: string): Promise<SealRelief> {
     const pressed = 1 - 0.4 * smoothstep(0.735, 0.665, oval)
     const lip = (0.07 + 0.05 * Math.sin(a * 3 + 1) + 0.03 * Math.sin(a * 7)) * Math.exp(-(((r - 0.8) / 0.06) ** 2))
     const rings = 0.13 * Math.exp(-(((oval - 0.615) / 0.014) ** 2)) + 0.09 * Math.exp(-(((oval - 0.565) / 0.009) ** 2))
-    height[y * SIZE + x] = rim * (pressed + lip) + rings + text[y * SIZE + x] * 0.26
+    height[y * SIZE + x] = rim * (pressed + lip) + rings
   }
   // Tiny air bubbles, always in the same places.
   let seed = 7
@@ -73,7 +82,9 @@ async function build(monogram: string): Promise<SealRelief> {
     }
   }
   blur(height, SIZE, 1)
-  return { size: SIZE, height, edge }
+  const wax = height.slice()
+  for (let i = 0; i < height.length; i++) height[i] += text[i] * 0.2
+  return { size: SIZE, height, wax, ink, edge }
 }
 
 const cache = new Map<string, Promise<SealRelief>>()
@@ -105,6 +116,14 @@ function paint(relief: SealRelief, strength: number, pixel: (n: [number, number,
 export const sealNormalMap = (relief: SealRelief) =>
   paint(relief, 11, (n) => [(n[0] * 0.5 + 0.5) * 255, (-n[1] * 0.5 + 0.5) * 255, (n[2] * 0.5 + 0.5) * 255, 255])
 
+/** Deep maroon, so the letters stand out from the rose-gold wax. */
+const INK = [104, 22, 44]
+const WAX = [243, 205, 189]
+const mix = (from: number[], to: number[], t: number) => from.map((c, i) => c + (to[i] - c) * t)
+
+export const sealColorMap = (relief: SealRelief) =>
+  paint(relief, 0, (_, x, y) => [...mix(WAX, INK, relief.ink[y * relief.size + x]), 255])
+
 /** Flat, pre-lit picture of the seal for use in the page. */
 export const sealPicture = (relief: SealRelief) =>
   paint(relief, 11, (n, x, y) => {
@@ -116,5 +135,6 @@ export const sealPicture = (relief: SealRelief) =>
     const shade = 0.5 + 0.42 * (0.5 - 0.5 * ry) + 0.3 * window_ ** 3 + strip * 0.5
     const spec = window_ ** 16 * 0.62
     const a = smoothstep(1, 0.97, Math.hypot(nx, ny) / relief.edge(Math.atan2(ny, nx)))
-    return [244, 206, 192].map((c) => Math.min(255, c * shade + 255 * spec)).concat(a * 255)
+    const ink = relief.ink[y * relief.size + x]
+    return mix([244, 206, 192], INK, ink).map((c) => Math.min(255, c * shade + 255 * spec * (1 - 0.7 * ink))).concat(a * 255)
   }).toDataURL()
